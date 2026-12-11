@@ -1,0 +1,22 @@
+name: Package Foundry v1.1.2
+on:
+  push:
+    branches: [release/package-v1.1.2]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a79585662bcf76a37e574caf6dea237687066c06
+          persist-credentials: false
+      - run: node --test
+      - name: Publish module manifest and archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -r module.zip README.md lang module.json scripts
+          unzip -t module.zip
+          gh release create v1.1.2 module.json module.zip --target a79585662bcf76a37e574caf6dea237687066c06 --latest --title "BLFX-AA Bridge 1.1.2" --notes "Preserves Automated Animations sound on CAT-owned active effects when Allow Automated Animations Sounds is enabled. BLFX-owned effects continue to suppress AA audio."
