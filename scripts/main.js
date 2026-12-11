@@ -46,6 +46,7 @@ Hooks.once('ready', async () => {
     executor,
     catUtils: game.modules.get('cat')?.active ? globalThis.cat?.utils?.automationUtils : undefined,
     catPriority: () => game.settings.settings.has('cat.animationPriority') && game.settings.get('cat', 'animationPriority'),
+    allowAaSounds: () => game.settings.settings.has('cat.automatedAnimationSounds') && game.settings.get('cat', 'automatedAnimationSounds'),
     gpsFallback: () => game.settings.get(MODULE_ID, 'gpsFallback'),
     aaCustomWins: () => game.settings.get(MODULE_ID, 'aaCustomWins'),
     blfxConditions: () => game.settings.get(BLFX_ID, 'blfxConditionAnimation'),
