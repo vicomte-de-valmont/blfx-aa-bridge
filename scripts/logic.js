@@ -194,10 +194,31 @@ function blfxPlaysCondition(effect) {
   return BLFX_CONDITIONS.has(effect.statuses?.first?.() ?? slug);
 }
 
+// CAT 0.1.14 sanitizes AA using the effect's parent or document origin. BLFX's
+// broader source lookup below also finds items CAT cannot sanitize.
+function catSoundSource(effect, fromUuidSync) {
+  const seen = new Set();
+  while (effect && !seen.has(effect)) {
+    seen.add(effect);
+    if (isItem(effect.parent)) return effect.parent;
+    if (!effect.origin) return null;
+    const origin = fromUuidSync(effect.origin);
+    if (origin?.documentName !== 'ActiveEffect') return isItem(origin) ? origin : origin?.item;
+    effect = origin;
+  }
+  return null;
+}
+
 // Returns which engine other than AA takes this effect, or null to leave it with AA.
 // Mirrors what BLFX does when an effect is created, so a null here means BLFX plays nothing.
 export async function chooseOverAaForEffect(effect, deps) {
-  if (deps.catPriority() === 'cat' && effect.flags?.cat?.animation) return 'CAT';
+  const priority = deps.catPriority();
+  if (priority === 'cat' && deps.allowAaSounds()) {
+    const source = catSoundSource(effect, deps.fromUuidSync);
+    if (source?.system && catOwnsAnimation(source, deps.catUtils, priority)
+      && gpsAnimationState(source, deps.catUtils) !== 'on') return null;
+  }
+  if (priority === 'cat' && effect.flags?.cat?.animation) return 'CAT';
 
   const item = await findEffectSourceItem(effect, deps.fromUuid);
   if (!item) return deps.blfxConditions() && blfxPlaysCondition(effect) ? 'BLFX' : null;
