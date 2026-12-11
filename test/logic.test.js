@@ -34,6 +34,7 @@ function makeDeps(overrides = {}) {
   return {
     executor: fakeExecutor(),
     catUtils: undefined,
+    allowAaSounds: () => false,
     catPriority: () => 'cat',
     gpsFallback: () => true,
     aaCustomWins: () => false,
@@ -417,4 +418,27 @@ test('unowned items are left with AA, because BLFX ignores them', async () => {
   item.isEmbedded = false;
   const deps = makeDeps({ executor: fakeExecutor({ Longsword: { afterAttack: { macro: play } } }) });
   assert.equal(await chooseOverAa(item, activity, deps), null);
+});
+
+test('CAT sound overrides let AA sanitize effects from a recognized source item', async () => {
+  const { real } = makeCastCopy({});
+  const deps = makeDeps({ catUtils: catOwner, allowAaSounds: () => true,
+    fromUuidSync: uuid => uuid === 'Activity.uuid' ? real.activity : undefined });
+  for (const source of [{ parent: real.item }, { origin: 'Activity.uuid' }]) {
+    const effect = { name: 'Bless', flags: { cat: { animation: true } }, ...source };
+    const data = { item: effect };
+    await resolveEffectWorkflow(data, {}, deps);
+    assert.equal(data.stopWorkflow, undefined);
+    await resolveEffectWorkflow(data, {}, { ...deps, allowAaSounds: () => false });
+    assert.equal(data.stopWorkflow, true);
+  }
+  const orphan = { flags: { cat: { animation: true } } };
+  assert.equal(await chooseOverAaForEffect(orphan, deps), 'CAT');
+});
+
+test('allowing CAT override sounds still suppresses AA for BLFX effects', async () => {
+  const { effect, fromUuid } = makeSpellEffect();
+  const deps = makeDeps({ fromUuid, fromUuidSync: () => null, allowAaSounds: () => true,
+    executor: effectMatch('Bless') });
+  assert.equal(await chooseOverAaForEffect(effect, deps), 'BLFX');
 });
